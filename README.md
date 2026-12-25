@@ -28,15 +28,23 @@ git clone <repo-url>
 cd ai-agent-patterns
 pip install -r requirements.txt
 
-# Run all 30 tests (zero live API calls — fully mocked)
+# Run all 30 tests (no API key needed -- fully mocked)
 make test-all
 
 # Test one pattern
 make test-04
 
-# Start a pattern server (requires ANTHROPIC_API_KEY in environment)
-make run-04   # → http://localhost:8004/docs
+# Start a live server
+export ANTHROPIC_API_KEY=your-key-here
+make run-04   # -> http://localhost:8004/docs
 ```
+
+## API key
+
+All 30 tests are **fully mocked** -- no API key needed.
+Live servers read `ANTHROPIC_API_KEY` from the environment.
+An `.env.example` template is included in the repo root.
+
 
 ## Pattern quick-reference
 
@@ -89,17 +97,38 @@ when evals prove a single agent fails at the task.
 
 ```
 ai-agent-patterns/
-├── shared/testing.py          # Mock Anthropic response builders (used by all tests)
-├── conftest.py                # Pytest root — makes packages importable
-├── requirements.txt
-├── Makefile                   # make test-all / make test-04 / make run-04
-└── patterns/
-    ├── p01_chaining/          # chain.py + app.py + tests/
-    ├── p02_routing/           # router.py + ...
-    ├── p03_parallel/          # parallel.py (async) + ...
-    ├── p04_eval_opt/          # refine.py + ...
-    ├── p05_react/             # react.py + ...
-    ├── p06_plan_exec/         # plan_execute.py + ...
-    ├── p07_hierarchical/      # hierarchical.py + ...
-    └── p08_peer/              # peer.py + ...
+|-- .env.example               template -- add your key to run live servers
+|-- shared/testing.py          mock response builders (all 30 tests)
+|-- conftest.py                pytest root -- makes packages importable
+|-- requirements.txt
+|-- Makefile
+|-- docs/
+|   |-- 01-prompt-chaining.md
+|   |-- 02-routing.md
+|   |-- 03-parallelization.md
+|   |-- 04-evaluator-optimizer.md
+|   |-- 05-react.md
+|   |-- 06-plan-execute.md
+|   |-- 07-hierarchical.md
+|   `-- 08-peer-to-peer.md
+`-- patterns/
+    |-- p01_chaining/          chain.py + app.py + tests/
+    |-- p02_routing/
+    |-- p03_parallel/          async with AsyncAnthropic
+    |-- p04_eval_opt/
+    |-- p05_react/
+    |-- p06_plan_exec/
+    |-- p07_hierarchical/
+    `-- p08_peer/
 ```
+
+## Documentation
+
+Each pattern has a dedicated doc in [`docs/`](docs/) with:
+- When to use (and when not to)
+- Architecture diagram (Mermaid flowchart, renders on GitHub)
+- Step-by-step data flow
+- Full API reference with request/response shapes
+- Code walkthrough with design rationale
+- LLM calls summary
+
