@@ -1,0 +1,105 @@
+# AI Agent Architecture Patterns
+
+8 production patterns from the AI Agent Architecture Blueprint — each implemented as a minimal,
+runnable FastAPI service with fully mocked LLM calls in tests (zero API key needed to test).
+
+## The control dial
+
+```
+HIGH CONTROL ◄──────────────────────────────────────────────────────► HIGH AGENCY
+  Workflows (01-04)              Autonomous Agents (05-06)   Multi-Agent (07-08)
+```
+
+| Package | Pattern | Endpoint | Use case example |
+|---------|---------|----------|-----------------|
+| `p01_chaining` | Prompt Chaining | `POST /chain` | Sales proposals: notes → key points → match → draft |
+| `p02_routing` | Routing | `POST /triage` | Support triage: LLM classifies → code routes to handler |
+| `p03_parallel` | Parallelization | `POST /analyze` | Contract review: 3 async LLM calls aggregated |
+| `p04_eval_opt` | Evaluator-Optimizer | `POST /refine` | Task description quality loop with retry cap |
+| `p05_react` | ReAct | `POST /investigate` | Incident investigation: reason → tool → observe → repeat |
+| `p06_plan_exec` | Plan and Execute | `POST /develop` | Feature dev: full plan upfront, then step-by-step exec |
+| `p07_hierarchical` | Hierarchical | `POST /research` | Research: supervisor delegates to 3 isolated sub-agents |
+| `p08_peer` | Peer-to-Peer | `POST /debate` | Business decisions: 3 agents debate across rounds |
+
+## Quick start
+
+```bash
+git clone <repo-url>
+cd ai-agent-patterns
+pip install -r requirements.txt
+
+# Run all 30 tests (zero live API calls — fully mocked)
+make test-all
+
+# Test one pattern
+make test-04
+
+# Start a pattern server (requires ANTHROPIC_API_KEY in environment)
+make run-04   # → http://localhost:8004/docs
+```
+
+## Pattern quick-reference
+
+### Workflow patterns (high control — developer defines the steps)
+
+**01 Prompt Chaining** — `POST /chain {"notes": "..."}`
+Breaks a large task into a fixed sequence. Output of each LLM call feeds the next.
+Good when you can enumerate all steps in advance.
+
+**02 Routing** — `POST /triage {"message": "..."}`
+LLM classifies the input into a category; deterministic code selects the handler branch.
+One LLM call. Includes a predefined fallback for unknown categories.
+
+**03 Parallelization** — `POST /analyze {"contract": "..."}`
+Three independent LLM calls run simultaneously via `asyncio.gather`. Latency equals the
+slowest single call, not the sum. Good when sub-tasks are independent.
+
+**04 Evaluator-Optimizer** — `POST /refine {"raw_description": "..."}`
+Generator drafts a task; evaluator scores on clarity/actionability/testability (1-5).
+Loops with feedback until all scores pass threshold or `max_iterations` cap is hit (tollbooth).
+
+### Autonomous agent patterns (medium control — model decides next steps)
+
+**05 ReAct** — `POST /investigate {"incident": "..."}`
+On-the-fly planning: model reasons, picks a tool (`get_logs`, `check_metrics`, `query_db`),
+reads the observation, then decides the next action. Runs until root cause found or max steps.
+
+**06 Plan and Execute** — `POST /develop {"feature_request": "..."}`
+Up-front planning: planner creates the full step list before any execution. Dispatcher works
+through each step and feeds status back for context. Unlike ReAct, the full plan exists first.
+
+### Multi-agent patterns (high agency — multiple models coordinate)
+
+**07 Hierarchical** — `POST /research {"question": "..."}`
+Supervisor orchestrates three sub-agents: Research, Analysis, Critic. Each has an isolated
+context window — only the targeted output passes between them. Production-ready pattern.
+
+**08 Peer-to-Peer** — `POST /debate {"question": "..."}`
+Demand, Competitor, and Regulatory analysts debate across rounds, seeing peers' latest views.
+A neutral facilitator synthesizes the final recommendation. Highest token cost — use only
+when evals prove a single agent fails at the task.
+
+## Golden rule (from the blueprint)
+
+1. **Build a workflow** whenever you can map the steps in advance.
+2. **Build an autonomous agent** when the next step strictly depends on what is discovered.
+3. **Build a multi-agent system ONLY** when evals empirically prove a single agent fails.
+
+## Project layout
+
+```
+ai-agent-patterns/
+├── shared/testing.py          # Mock Anthropic response builders (used by all tests)
+├── conftest.py                # Pytest root — makes packages importable
+├── requirements.txt
+├── Makefile                   # make test-all / make test-04 / make run-04
+└── patterns/
+    ├── p01_chaining/          # chain.py + app.py + tests/
+    ├── p02_routing/           # router.py + ...
+    ├── p03_parallel/          # parallel.py (async) + ...
+    ├── p04_eval_opt/          # refine.py + ...
+    ├── p05_react/             # react.py + ...
+    ├── p06_plan_exec/         # plan_execute.py + ...
+    ├── p07_hierarchical/      # hierarchical.py + ...
+    └── p08_peer/              # peer.py + ...
+```
