@@ -24,7 +24,7 @@ HIGH CONTROL ◄─────────────────────�
 ## Quick start
 
 ```bash
-git clone <repo-url>
+git clone https://github.com/majidraza1228/ai-agent-patterns.git
 cd ai-agent-patterns
 pip install -r requirements.txt
 
